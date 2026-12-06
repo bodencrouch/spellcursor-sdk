@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Boden Crouch
+# SPDX-License-Identifier: MIT
+
 """Open trajectory planning protocol; pure coordinate/timing types, no device access."""
 
 from __future__ import annotations

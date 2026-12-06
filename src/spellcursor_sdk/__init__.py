@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Boden Crouch
+# SPDX-License-Identifier: MIT
+
 """Open protocol and Python SDK for Spellcursor extensions."""
 
 from .manifest import (

@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Boden Crouch
+# SPDX-License-Identifier: MIT
+
 """Pure JSON validation and authoring helpers for declarative Spellcursor addon manifests."""
 
 from __future__ import annotations

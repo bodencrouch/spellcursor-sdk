@@ -127,6 +127,26 @@ class SdkTests(unittest.TestCase):
             with self.assertRaises(TypeError):
                 load_planner("broken")
 
+    def test_load_planner_respects_allowed_distributions(self) -> None:
+        loaded = {"called": False}
+
+        class _GuardedEP(_FakeEntryPoint):
+            def load(self):
+                loaded["called"] = True
+                return super().load()
+
+        fake_eps = _FakeEntryPoints({
+            PLANNER_ENTRY_POINT_GROUP: [_GuardedEP("baseline", "pkg:Ref", ReferencePlanner)],
+        })
+        with patch.object(metadata, "entry_points", return_value=fake_eps):
+            with self.assertRaises(PermissionError):
+                load_planner("baseline", allowed_distributions=("trusted-pkg",))
+            self.assertFalse(loaded["called"])
+
+            planner = load_planner("baseline", allowed_distributions=("example-pkg",))
+            self.assertIsInstance(planner, ReferencePlanner)
+            self.assertTrue(loaded["called"])
+
 
 if __name__ == "__main__":
     unittest.main()

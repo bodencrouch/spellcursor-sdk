@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Boden Crouch
+# SPDX-License-Identifier: MIT
+
 """Reusable contract test helper for verifying third-party ``TrajectoryPlanner`` implementations."""
 
 from __future__ import annotations

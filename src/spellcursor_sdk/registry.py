@@ -1,7 +1,17 @@
-"""Metadata-only discovery and explicit opt-in loading for third-party extensions."""
+# Copyright (C) 2026 Boden Crouch
+# SPDX-License-Identifier: MIT
+
+"""Metadata-only discovery and explicit opt-in loading for third-party extensions.
+
+``discover_planners()`` and ``discover_addons()`` read entry-point metadata
+without importing extension modules. ``load_planner()`` imports and invokes
+unsandboxed third-party Python code strictly on explicit caller request and
+supports an optional ``allowed_distributions`` allowlist.
+"""
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from importlib import metadata
 from typing import Any
@@ -53,14 +63,23 @@ def discover_addons() -> tuple[EntryPointInfo, ...]:
     return tuple(entries)
 
 
-def load_planner(name: str, *args: Any, **kwargs: Any) -> TrajectoryPlanner:
+def load_planner(
+    name: str,
+    *args: Any,
+    allowed_distributions: Collection[str] | None = None,
+    **kwargs: Any,
+) -> TrajectoryPlanner:
     """Explicitly load and instantiate a named ``spellcursor.planners`` entry point."""
     if not isinstance(name, str) or not name.strip():
         raise ValueError("planner name must be a non-empty string")
     matches = [ep for ep in _select_group(PLANNER_ENTRY_POINT_GROUP) if ep.name == name]
     if not matches:
         raise LookupError(f"no planner entry point named {name!r} in group {PLANNER_ENTRY_POINT_GROUP!r}")
-    target = matches[0].load()
+    ep = matches[0]
+    dist_name = ep.dist.name if getattr(ep, "dist", None) is not None else None
+    if allowed_distributions is not None and dist_name not in allowed_distributions:
+        raise PermissionError(f"planner {name!r} distribution {dist_name!r} is not in allowed_distributions")
+    target = ep.load()
     instance = target(*args, **kwargs) if callable(target) else target
     if not callable(getattr(instance, "plan", None)):
         raise TypeError(f"planner {name!r} does not implement plan(MotionRequest)")
