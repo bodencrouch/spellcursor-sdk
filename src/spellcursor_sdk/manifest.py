@@ -172,10 +172,14 @@ def _identifier(value: Any, label: str) -> str:
     return value
 
 
+def _has_control_char(value: str) -> bool:
+    return any(ord(c) < 32 or 0x7F <= ord(c) <= 0x9F for c in value)
+
+
 def _non_empty_text(value: Any, label: str, max_len: int) -> str:
     if not isinstance(value, str) or not value.strip() or len(value) > max_len:
         raise ManifestError(f"{label} must be non-empty text of at most {max_len} characters")
-    if any(ord(c) < 32 for c in value):
+    if _has_control_char(value):
         raise ManifestError(f"{label} contains a control character")
     return value.strip()
 
@@ -205,9 +209,9 @@ def validate_message_provider(declaration: Any) -> dict[str, Any]:
     def text(value: Any, limit: int = 128) -> str:
         if (
             not isinstance(value, str)
-            or not value
+            or not value.strip()
             or len(value) > limit
-            or any(ord(c) < 32 for c in value)
+            or _has_control_char(value)
         ):
             raise ManifestError("invalid message provider text")
         return value
@@ -222,7 +226,7 @@ def validate_message_provider(declaration: Any) -> dict[str, Any]:
     text(declaration["identity_name"])
     text(declaration["row_prefix"])
     row_separator = text(declaration["row_separator"], 1)
-    if row_separator.isalnum():
+    if row_separator.isalnum() or row_separator.isspace():
         raise ManifestError("row separator must be punctuation")
 
     def strings(value: Any, limit: int = 16) -> tuple[str, ...]:
@@ -344,6 +348,8 @@ def validate_addon_manifest(
         except UnicodeError as exc:
             raise ManifestError(f"manifest is not valid UTF-8 JSON: {exc}") from exc
     elif isinstance(raw, str):
+        if len(raw) > MAX_MANIFEST_BYTES:
+            raise ManifestError(f"manifest exceeds {MAX_MANIFEST_BYTES} bytes")
         try:
             encoded = raw.encode("utf-8")
         except UnicodeError as exc:
@@ -452,7 +458,7 @@ def validate_addon_manifest(
                     not isinstance(role, str)
                     or not role.strip()
                     or len(role) > 64
-                    or any(ord(c) < 32 for c in role)
+                    or _has_control_char(role)
                     for role in roles
                 )
             ):

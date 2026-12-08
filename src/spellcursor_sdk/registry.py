@@ -13,8 +13,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from importlib import metadata
 from pathlib import Path, PurePosixPath
+import re
 
 ADDON_ENTRY_POINT_GROUP = "spellcursor.addons"
+_DRIVE_PREFIX_RE = re.compile(r"^[A-Za-z]:")
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,18 +59,41 @@ def _info_from_ep(ep: metadata.EntryPoint, group: str) -> EntryPointInfo:
 def _normalize_manifest_relpath(value: str) -> PurePosixPath | None:
     if not isinstance(value, str):
         return None
+    if any(ord(c) < 32 or 0x7F <= ord(c) <= 0x9F for c in value):
+        return None
     candidate_raw = value.strip()
-    if not candidate_raw or "\\" in candidate_raw or candidate_raw.startswith("/"):
+    if (
+        not candidate_raw
+        or "\\" in candidate_raw
+        or candidate_raw.startswith("/")
+        or _DRIVE_PREFIX_RE.match(candidate_raw)
+    ):
         return None
     if ":" in candidate_raw:
         pkg_part, file_part = candidate_raw.split(":", 1)
-        if not pkg_part or not file_part or ":" in file_part:
+        if (
+            not pkg_part
+            or not file_part
+            or ":" in file_part
+            or file_part.startswith("/")
+            or not all(seg.isidentifier() for seg in pkg_part.split("."))
+        ):
             return None
-        candidate_raw = f"{pkg_part.replace('.', '/')}/{file_part.lstrip('/')}"
+        candidate_raw = f"{pkg_part.replace('.', '/')}/{file_part}"
     posix = PurePosixPath(candidate_raw)
     if posix.is_absolute() or ".." in posix.parts or posix.name != "manifest.json":
         return None
     return posix
+
+
+def _has_symlink_component(path: Path, stop_at: Path) -> bool:
+    current = path
+    while True:
+        if current.is_symlink():
+            return True
+        if current == stop_at or current.parent == current:
+            return False
+        current = current.parent
 
 
 def _locate_manifest_path(ep: metadata.EntryPoint) -> Path | None:
@@ -76,13 +101,19 @@ def _locate_manifest_path(ep: metadata.EntryPoint) -> Path | None:
     dist = getattr(ep, "dist", None)
     if rel is None or dist is None or not hasattr(dist, "locate_file"):
         return None
+    dist_files = getattr(dist, "files", None)
+    if dist_files is not None:
+        owned = {PurePosixPath(str(item).replace("\\", "/")) for item in dist_files}
+        if rel not in owned:
+            return None
     try:
-        base = Path(dist.locate_file("")).resolve()
+        base_raw = Path(dist.locate_file(""))
+        base = base_raw.resolve()
         located = Path(dist.locate_file(str(rel)))
-        if located.is_symlink():
+        if _has_symlink_component(located, base_raw):
             return None
         resolved = located.resolve()
-    except OSError:
+    except (OSError, ValueError, TypeError):
         return None
     if base not in resolved.parents or not resolved.is_file():
         return None
@@ -100,7 +131,7 @@ def discover_addon_manifests() -> tuple[AddonManifestRef, ...]:
     """Resolve packaged ``manifest.json`` paths for ``spellcursor.addons`` entry points.
 
     Never imports extension Python modules; only entry points specifying a safe
-    relative ``manifest.json`` path inside their installed distribution are returned.
+    relative ``manifest.json`` path owned by their installed distribution are returned.
     """
     refs: list[AddonManifestRef] = []
     for ep in _select_group(ADDON_ENTRY_POINT_GROUP):

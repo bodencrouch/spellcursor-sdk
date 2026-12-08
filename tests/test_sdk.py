@@ -190,9 +190,14 @@ class SdkTests(unittest.TestCase):
             link = pkg / "symlink_dir"
             link.mkdir()
             (link / "manifest.json").symlink_to(secret)
+            other_pkg = root / "other_pkg"
+            other_pkg.mkdir()
+            (other_pkg / "manifest.json").write_text(_sample_manifest().to_json(), encoding="utf-8")
+            (pkg / "dir_link").symlink_to(other_pkg, target_is_directory=True)
 
             class _TempDist:
                 name = "example-pkg"
+                files = ["example_pkg/manifest.json", "example_pkg/symlink_dir/manifest.json", "example_pkg/dir_link/manifest.json"]
 
                 def locate_file(self, rel: str):
                     return root / rel
@@ -202,12 +207,17 @@ class SdkTests(unittest.TestCase):
                     _FakeEntryPoint("example.sample", "example_pkg/manifest.json", dist=_TempDist()),
                     _FakeEntryPoint("escape", "../outside.json", dist=_TempDist()),
                     _FakeEntryPoint("symlink", "example_pkg/symlink_dir/manifest.json", dist=_TempDist()),
+                    _FakeEntryPoint("parent_symlink", "example_pkg/dir_link/manifest.json", dist=_TempDist()),
+                    _FakeEntryPoint("cross_pkg", "other_pkg/manifest.json", dist=_TempDist()),
+                    _FakeEntryPoint("nul_byte", "example_pkg/a\x00/manifest.json", dist=_TempDist()),
+                    _FakeEntryPoint("win_drive", "C:/example_pkg/manifest.json", dist=_TempDist()),
+                    _FakeEntryPoint("abs_file_part", "example_pkg:/etc/manifest.json", dist=_TempDist()),
                     _FakeEntryPoint("code_obj", "example_pkg:PluginClass", dist=_TempDist()),
                 ],
             })
             with patch.object(metadata, "entry_points", return_value=fake_eps):
                 addons = discover_addons()
-                self.assertEqual(len(addons), 4)
+                self.assertEqual(len(addons), 9)
                 self.assertIn(
                     EntryPointInfo("example.sample", "example_pkg/manifest.json", ADDON_ENTRY_POINT_GROUP, "example-pkg"),
                     addons,
@@ -217,6 +227,23 @@ class SdkTests(unittest.TestCase):
                     refs,
                     (AddonManifestRef("example.sample", "example_pkg/manifest.json", "example-pkg", manifest_path.resolve()),),
                 )
+
+    def test_rejects_c1_del_control_chars_and_whitespace_provider_fields(self) -> None:
+        bad_name = _sample_manifest().to_dict()
+        bad_name["name"] = "Bad\x7fName"
+        with self.assertRaises(ManifestError):
+            validate_addon_manifest(json.dumps(bad_name))
+        bad_name["name"] = "Bad\x9bName"
+        with self.assertRaises(ManifestError):
+            validate_addon_manifest(json.dumps(bad_name))
+
+        for bad_override in (
+            {"display_name": "   "},
+            {"row_separator": " "},
+            {"row_prefix": "   "},
+        ):
+            with self.assertRaises(ManifestError):
+                validate_message_provider({**EXAMPLE_PROVIDER, **bad_override})
 
 
 if __name__ == "__main__":
