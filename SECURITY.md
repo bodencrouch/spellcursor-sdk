@@ -2,11 +2,11 @@
 
 ## Supported Versions
 
-Security updates target the current development release line (`0.1.x`).
+Security updates target the current development release line (`0.3.x`).
 
 | Version | Supported |
 | ------- | --------- |
-| 0.1.x   | Yes       |
+| 0.3.x   | Yes       |
 
 ## Reporting a Vulnerability
 
@@ -18,9 +18,8 @@ Do **not** open public issues for undisclosed security vulnerabilities.
 
 ## Security Boundaries
 
-1. **Metadata-Only Discovery vs. Explicit Loading:** `discover_planners()` and `discover_addons()` inspect `importlib.metadata` entry points without importing or executing plugin code. Calling `load_planner()` imports and instantiates the selected Python entry point in the caller's process without sandboxing.
-2. **Distribution Allowlisting:** Callers should restrict dynamically loaded planners in security-sensitive contexts by passing `allowed_distributions=(...)` to `load_planner()`, which verifies `ep.dist.name` before calling `ep.load()`.
-3. **Declarative JSON Validation:** `validate_addon_manifest()` rejects duplicate JSON keys, enforces `MAX_MANIFEST_BYTES`, and never executes code.
+1. **Zero-Execution Discovery:** `discover_addons()` and `discover_addon_manifests()` inspect `importlib.metadata` entry points and resolve packaged `manifest.json` data files without importing or executing any third-party Python module. Path traversal (`..`), absolute paths, and symlinks are rejected.
+2. **Declarative JSON Validation:** `validate_addon_manifest()` and `validate_message_provider()` reject duplicate JSON keys, enforce `MAX_MANIFEST_BYTES` and `BUILTIN_ACTION_IDS`, block reserved `spellcursor.*` namespaces by default, and never execute code.
 
 ## Out-of-Scope Requests
 

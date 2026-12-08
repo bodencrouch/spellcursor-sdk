@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Boden Crouch
 # SPDX-License-Identifier: MIT
 
-"""Open protocol and Python SDK for Spellcursor extensions."""
+"""Open declarative addon protocol and Python SDK for Spellcursor."""
 
 from .manifest import (
     BUILTIN_ACTION_IDS,
@@ -25,29 +25,10 @@ from .manifest import (
 )
 from .registry import (
     ADDON_ENTRY_POINT_GROUP,
-    PLANNER_ENTRY_POINT_GROUP,
     AddonManifestRef,
     EntryPointInfo,
     discover_addon_manifests,
     discover_addons,
-    discover_planners,
-    load_planner,
-)
-from .testing import assert_valid_planner
-from .trajectory import (
-    MAX_COORDINATE,
-    MAX_DURATION_S,
-    MAX_SAMPLES,
-    MIN_DURATION_S,
-    MotionRequest,
-    MotionSession,
-    MotionState,
-    Point,
-    ReferencePlanner,
-    ScreenBounds,
-    TimedPoint,
-    Trajectory,
-    TrajectoryPlanner,
 )
 
 __all__ = [
@@ -61,34 +42,17 @@ __all__ = [
     "EntryPointInfo",
     "MANIFEST_VERSION",
     "MAX_ACTIONS_PER_ADDON",
-    "MAX_COORDINATE",
-    "MAX_DURATION_S",
     "MAX_MANIFEST_BYTES",
-    "MAX_SAMPLES",
     "MESSAGE_PROVIDER_VERSION",
-    "MIN_DURATION_S",
     "ManifestError",
-    "MotionRequest",
-    "MotionSession",
-    "MotionState",
     "OPERATION_CAPABILITIES",
     "OperationCapability",
-    "PLANNER_ENTRY_POINT_GROUP",
-    "Point",
-    "ReferencePlanner",
     "SDK_PROTOCOL_VERSION",
-    "ScreenBounds",
     "TEXT_LIMITS",
-    "TimedPoint",
-    "Trajectory",
-    "TrajectoryPlanner",
-    "assert_valid_planner",
     "describe_workflow",
     "discover_addon_manifests",
     "discover_addons",
-    "discover_planners",
     "is_compatible_api_version",
-    "load_planner",
     "validate_addon_manifest",
     "validate_message_provider",
 ]

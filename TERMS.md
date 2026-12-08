@@ -4,9 +4,9 @@ Effective Date: December 6, 2026
 
 ## 1. General-Purpose Open Protocol
 
-`spellcursor-sdk` is a zero-dependency open-source software development kit and protocol specification licensed under the [MIT License](LICENSE). It defines neutral coordinate/timing data contracts, pure JSON addon manifest validation schemas, metadata-only Python entry-point discovery helpers, and contract test assertions. It performs no device I/O, input injection, network requests, or screen capture.
+`spellcursor-sdk` is a zero-dependency open-source software development kit and protocol specification licensed under the [MIT License](LICENSE). It defines pure JSON addon manifest validation schemas, declarative message-provider schemas, capability metadata, and zero-execution Python entry-point discovery helpers. It performs no device I/O, input injection, network requests, or screen capture.
 
-Legitimate, non-infringing uses include building UI animation previews, human-computer interaction (HCI) kinematics tooling, assistive accessibility extensions, and deterministic QA tests for user-owned interfaces.
+Legitimate, non-infringing uses include building assistive accessibility extensions, local annotation workflows, and declarative UI tooling for user-owned interfaces.
 
 ## 2. Independent Third-Party Addons & Hosts
 
