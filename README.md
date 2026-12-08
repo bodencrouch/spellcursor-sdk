@@ -4,20 +4,29 @@
 
 ## Scope & Intended Uses
 
+- **Declarative Addon Manifests & Capability Contracts** (`spellcursor_sdk.manifest`): Canonical schema validator (`AddonManifest`, `AddonAction`, `validate_addon_manifest`), `BUILTIN_ACTION_IDS` workflow allowlist, `OPERATION_CAPABILITIES` / `describe_workflow()`, `validate_message_provider()`, and `1.x` protocol compatibility helpers (`is_compatible_api_version()`). Executes no addon code and writes no files.
+- **Entry-Point Discovery** (`spellcursor_sdk.registry`): Metadata-only inspection over Python `importlib.metadata` entry points (`spellcursor.addons`, `spellcursor.planners`). `discover_addon_manifests()` resolves packaged `manifest.json` data files without importing any Python module; `load_planner()` performs explicit opt-in loading with `allowed_distributions` allowlist enforcement.
 - **Open Trajectory Protocol** (`spellcursor_sdk.trajectory`): Pure-Python coordinate/timing contracts (`MotionRequest`, `Trajectory`, `TrajectoryPlanner`, `MotionSession`, `ReferencePlanner`). Performs no device access, OS input injection, or network I/O. Intended for UI animation previews, HCI kinematics modeling, assistive ergonomics, and deterministic QA tooling.
-- **Declarative Addon Manifests** (`spellcursor_sdk.manifest`): Pure JSON validation (`AddonManifest`, `AddonAction`, `validate_addon_manifest`). Executes no addon code and writes no files.
-- **Entry-Point Discovery** (`spellcursor_sdk.registry`): Metadata-only inspection over Python `importlib.metadata` entry points (`spellcursor.planners`, `spellcursor.addons`) with explicit opt-in loading and `allowed_distributions` allowlist enforcement.
 - **Contract Testing** (`spellcursor_sdk.testing`): `assert_valid_planner()` helper for verifying `TrajectoryPlanner` invariants.
 
 ## Install
 
 ```sh
-pip install -e .
+pip install git+https://github.com/bodencrouch/spellcursor-sdk.git
 ```
 
 ## Entry-Point Groups
 
-Third-party packages can expose planners or addon declarations via `pyproject.toml`:
+Packages can ship declarative JSON addons (discovered and loaded without executing package Python code) via the `spellcursor.addons` group by pointing to the packaged `manifest.json` inside the distribution:
+
+```toml
+[project.entry-points."spellcursor.addons"]
+my_addon = "my_package/manifest.json"
+```
+
+Compatible host actions in `workflow` must come from `BUILTIN_ACTION_IDS`, and optional declarative `message_provider` blocks must declare their provider key in `supported_apps`.
+
+For standalone trajectory libraries, third-party packages can expose planners via:
 
 ```toml
 [project.entry-points."spellcursor.planners"]
